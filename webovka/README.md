@@ -9,7 +9,51 @@ nejsou dosud implementované. Jejich modely jsou připravené a případné exis
 záznamy se na detailu zobrazí. Výběr vlastníka je dostupný při založení;
 později jej bude měnit pouze samostatná operace předání (Úloha 3).
 
-## Spuštění
+## Lokální spuštění bez Dockeru
+
+Z adresáře `webovka/` spusťte:
+
+```sh
+uv sync --locked
+export DJANGO_LOCAL=True
+uv run python manage.py migrate
+uv run python manage.py runserver
+```
+
+Otevřete http://localhost:8000/. Lokální režim používá SQLite v `db.sqlite3`,
+vývojový klíč a standardně zapíná `DEBUG`. Nepotřebuje `.env` ani PostgreSQL.
+Případná původní data v `db.sqlite3` zůstanou zachována; migrace aktualizují schéma.
+Lokální databáze je oddělená od databáze v Dockeru.
+
+Testy spustíte i jedním příkazem bez předchozího exportu:
+
+```sh
+DJANGO_LOCAL=True uv run python manage.py test
+```
+
+Tento režim je pouze pro místní vývoj. Pro návrat k výchozí konfiguraci
+v aktuálním terminálu použijte `unset DJANGO_LOCAL`.
+
+## Playwright test založení případu
+
+Test v `crm/tests/test_playwright.py` vyplní formulář v Chromiu, ověří nový
+záznam v databázi (název, zákazníka, vlastníka a výchozí stav) a znovu načte
+detail. Používá samostatnou testovací databázi a vlastní dočasný server;
+`runserver` předem nespouštějte.
+
+Nainstalujte vývojové závislosti a prohlížeč pro Playwright:
+
+```sh
+uv sync --locked
+uv run playwright install chromium
+DJANGO_LOCAL=True uv run python manage.py test --tag=playwright
+```
+
+Výchozí běh je bez okna. Pro zobrazení prohlížeče přidejte
+`PLAYWRIGHT_HEADLESS=False` před příkaz. Testy bez prohlížeče spustíte pomocí
+`DJANGO_LOCAL=True uv run python manage.py test --exclude-tag=playwright`.
+
+## Spuštění v Dockeru
 
 Potřebujete Docker s Docker Compose. Všechny následující příkazy spouštějte
 z adresáře `webovka/`.
