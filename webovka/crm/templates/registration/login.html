@@ -1,0 +1,22 @@
+{% extends "crm/base.html" %}
+{% block title %}Přihlášení{% endblock %}
+{% block content %}
+<header class="page-header"><h1>Přihlášení</h1></header>
+<section class="card login-card" aria-label="Přihlášení do aplikace">
+  <p>Pro přístup k obchodním případům se přihlaste.</p>
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    {% if form.errors %}<div class="error-summary" role="alert">Přihlášení se nezdařilo. Zkontrolujte uživatelské jméno a heslo.</div>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-field">
+      <label for="id_username">Uživatelské jméno</label>
+      <input id="id_username" name="username" type="text" autocomplete="username" maxlength="150" value="{{ form.username.value|default_if_none:'' }}" required autofocus>
+    </div>
+    <div class="form-field">
+      <label for="id_password">Heslo</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="form-actions"><button type="submit" class="primary">Přihlásit se</button></div>
+  </form>
+</section>
+{% endblock %}

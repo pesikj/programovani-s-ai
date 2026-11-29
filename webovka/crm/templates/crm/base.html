@@ -8,7 +8,15 @@
 <aside class="sidebar">
   <a class="brand" href="{% url 'crm:case-list' %}">Webovka</a>
   <div class="muted">Lokální prototyp</div>
+  {% if user.is_authenticated %}
   <nav aria-label="Hlavní navigace"><a class="nav-link active" href="{% url 'crm:case-list' %}"><span aria-hidden="true">▤</span> Obchodní případy</a></nav>
+  <div class="account-menu">
+    <p>Přihlášen: <strong>{{ user.get_username }}</strong></p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <button type="submit">Odhlásit se</button>
+    </form>
+  </div>
+  {% endif %}
   <div class="sidebar-foot">Úloha 1<br><span class="muted">Evidence obchodních případů</span></div>
 </aside>
 <main id="main" tabindex="-1">{% block content %}{% endblock %}

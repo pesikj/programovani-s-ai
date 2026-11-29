@@ -1,6 +1,7 @@
 """Testy uživatelských operací Úlohy 1; žádné síťové služby."""
 from datetime import date
 
+from django.contrib.auth import get_user_model
 from django.db.models.deletion import ProtectedError
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -12,9 +13,13 @@ from crm.models import Case, Contact, Document, Handoff, Person, Task
 class CaseTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user('tester')
         cls.owner = Person.objects.create(name='Testovací Jana')
         cls.other = Person.objects.create(name='Testovací Pavel')
         cls.inactive = Person.objects.create(name='Neaktivní Eva', is_active=False)
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def payload(self, **changes):
         return {'title': 'Modernizace webu', 'company': 'Alfa studio s.r.o.',
@@ -33,7 +38,9 @@ class CaseTests(TestCase):
         self.assertEqual(case.owner, self.owner)
         self.assertFalse(case.tasks.exists())
         self.assertRedirects(response, reverse('crm:case-detail', args=[case.pk]))
-        response = Client().get(reverse('crm:case-detail', args=[case.pk]))
+        client = Client()
+        client.force_login(self.user)
+        response = client.get(reverse('crm:case-detail', args=[case.pk]))
         self.assertContains(response, 'Modernizace webu')
         self.assertContains(response, 'Bez dalšího kroku')
         self.assertContains(response, 'Nezjištěno')
@@ -174,7 +181,9 @@ class CaseTests(TestCase):
         self.assertEqual(Case.objects.get(pk=case.pk).title, 'Modernizace webu')
         self.client.get(reverse('crm:case-create'))
         self.assertEqual(Case.objects.count(), 1)
-        response = Client(enforce_csrf_checks=True).post(reverse('crm:case-create'), self.payload())
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        response = client.post(reverse('crm:case-create'), self.payload())
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Case.objects.count(), 1)
 

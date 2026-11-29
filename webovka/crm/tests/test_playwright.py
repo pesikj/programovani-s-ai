@@ -1,6 +1,7 @@
 """Založení případu přes Playwright a ověření uložených údajů."""
 import os
 
+from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import tag
 from django.urls import reverse
@@ -12,6 +13,7 @@ from crm.models import Case, Person
 @tag('playwright')
 class CaseCreationPlaywrightTests(StaticLiveServerTestCase):
     def setUp(self):
+        get_user_model().objects.create_user('browser-user', password='Browser-test-123')
         self.owner = Person.objects.create(name='Playwright Odpovědný člověk')
 
     def test_create_case_saves_entered_values_to_database(self):
@@ -27,6 +29,10 @@ class CaseCreationPlaywrightTests(StaticLiveServerTestCase):
                 context = browser.new_context()
                 page = context.new_page()
                 page.goto(self.live_server_url + reverse('crm:case-create'))
+                expect(page.get_by_role('heading', name='Přihlášení')).to_be_visible()
+                page.get_by_label('Uživatelské jméno').fill('browser-user')
+                page.get_by_label('Heslo', exact=True).fill('Browser-test-123')
+                page.get_by_role('button', name='Přihlásit se').click()
                 page.get_by_role('textbox', name='Název případu (povinné)').fill(title)
                 page.get_by_role('textbox', name='Zákazník (povinné)').fill(company)
                 page.get_by_label('Odpovědný člověk (povinné)').select_option(

@@ -187,3 +187,24 @@ Technické podklady: [uv v Dockeru](https://docs.astral.sh/uv/guides/integration
 Správa kontaktů, dokumentů, úkolů, předávání a přihlašování zůstávají mimo
 rozsah této změny. Neprobíhá automatický import údajů z HTML mockupu,
 localStorage ani původní SQLite databáze.
+
+## Přihlašování
+
+Všechny stránky obchodních případů vyžadují přihlášení. Každý přihlášený
+uživatel může prohlížet, vytvářet a upravovat všechny případy. Uživatelské
+účty jsou oddělené od seznamu odpovědných lidí u případů. Veřejná registrace
+není dostupná.
+
+Před prvním použitím aktualizujte databázi a vytvořte účet správce:
+
+```sh
+DJANGO_LOCAL=True uv run python manage.py migrate
+DJANGO_LOCAL=True uv run python manage.py createsuperuser
+```
+
+V Dockeru použijte stejné příkazy `python manage.py migrate` a
+`python manage.py createsuperuser` přes `docker compose exec web`.
+Heslo zadáte interaktivně; žádný výchozí účet ani heslo aplikace nevytváří.
+Přihlášení je na `/accounts/login/`. Po přihlášení se vrátíte na požadovanou
+stránku, případně na seznam případů. V navigaci najdete jméno účtu a tlačítko
+**Odhlásit se**. Heslo lze změnit příkazem `python manage.py changepassword JMENO`.
