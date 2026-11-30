@@ -62,3 +62,25 @@ STORAGES = {
 if LOCAL:
     STORAGES['staticfiles']['BACKEND'] = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'console': {'format': '%(levelname)s %(name)s %(message)s'},
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'stream': 'ext://sys.stdout',
+            'formatter': 'console',
+        },
+    },
+    'loggers': {
+        'crm': {
+            'handlers': ['console'],
+            'level': os.environ.get('LOG_LEVEL', 'INFO').upper(),
+            'propagate': False,
+        },
+    },
+}

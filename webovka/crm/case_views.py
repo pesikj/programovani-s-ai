@@ -1,9 +1,13 @@
+import logging
+
 from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .case_forms import CaseForm
 from .models import Case, Task
+
+logger = logging.getLogger(__name__)
 
 
 @require_safe
@@ -37,9 +41,12 @@ def case_detail(request, pk):
 @require_http_methods(['GET', 'POST'])
 def case_create(request):
     form = CaseForm(request.POST if request.method == 'POST' else None)
-    if request.method == 'POST' and form.is_valid():
-        case = form.save()
-        return redirect('crm:case-detail', pk=case.pk)
+    if request.method == 'POST':
+        if form.is_valid():
+            case = form.save()
+            logger.info('Obchodní případ založen, id=%s', case.pk)
+            return redirect('crm:case-detail', pk=case.pk)
+        logger.warning('Neplatný formulář obchodního případu, pole=%s', ', '.join(form.errors))
     return render(request, 'crm/case_form.html', {'form': form, 'case': None})
 
 
