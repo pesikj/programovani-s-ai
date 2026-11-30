@@ -15,20 +15,21 @@ Z adresáře `webovka/` spusťte:
 
 ```sh
 uv sync --locked
-export DJANGO_LOCAL=True
+export DJANGO_LOCAL=True DJANGO_DEBUG=True
 uv run python manage.py migrate
+uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
 Otevřete http://localhost:8000/. Lokální režim používá SQLite v `db.sqlite3`,
-vývojový klíč a standardně zapíná `DEBUG`. Nepotřebuje `.env` ani PostgreSQL.
+vývojový klíč při výslovně zapnutém `DJANGO_DEBUG=True`. Nepotřebuje `.env` ani PostgreSQL.
 Případná původní data v `db.sqlite3` zůstanou zachována; migrace aktualizují schéma.
 Lokální databáze je oddělená od databáze v Dockeru.
 
 Testy spustíte i jedním příkazem bez předchozího exportu:
 
 ```sh
-DJANGO_LOCAL=True uv run python manage.py test
+DJANGO_LOCAL=True DJANGO_DEBUG=True uv run python manage.py test
 ```
 
 Tento režim je pouze pro místní vývoj. Pro návrat k výchozí konfiguraci
@@ -46,12 +47,12 @@ Nainstalujte vývojové závislosti a prohlížeč pro Playwright:
 ```sh
 uv sync --locked
 uv run playwright install chromium
-DJANGO_LOCAL=True uv run python manage.py test --tag=playwright
+DJANGO_LOCAL=True DJANGO_DEBUG=True uv run python manage.py test --tag=playwright
 ```
 
 Výchozí běh je bez okna. Pro zobrazení prohlížeče přidejte
 `PLAYWRIGHT_HEADLESS=False` před příkaz. Testy bez prohlížeče spustíte pomocí
-`DJANGO_LOCAL=True uv run python manage.py test --exclude-tag=playwright`.
+`DJANGO_LOCAL=True DJANGO_DEBUG=True uv run python manage.py test --exclude-tag=playwright`.
 
 ## Spuštění v Dockeru
 
@@ -70,6 +71,7 @@ vygenerovat příkazem `openssl rand -hex 40`. Ukázkové hodnoty nejsou pro nas
 ```sh
 docker compose up --build -d --wait
 docker compose logs web
+docker compose exec web python manage.py createsuperuser
 ```
 
 Otevřete http://localhost:8000/. Web nejprve provede migrace a potom spustí
@@ -122,7 +124,7 @@ Zdrojové soubory jsou součástí obrazu, změny se projeví po novém sestaven
    u všech migrací. V prohlížeči založte případ, proveďte `down` a `up` bez `-v`
    a ověřte, že případ zůstal uložený.
 5. **Aplikace a statické soubory:** otevřete hlavní stránku a
-   http://localhost:8000/static/crm/app.css. Obě musí vrátit HTTP 200.
+   http://localhost:8000/static/crm/app.css. Hlavní stránka před přihlášením přesměruje na `/login/`. Po přihlášení stránka vrátí HTTP 200, stejně jako CSS.
    Spusťte také:
 
 ```sh
@@ -170,10 +172,8 @@ jsou navíc očekávaná varování k HTTPS přesměrování a bezpečným cooki
 Ověřte přesměrování HTTP na HTTPS, načtení stránky a CSS přes svou doménu
 a vytvoření případu přes formulář.
 
-Aplikace zatím nemá přihlašování ani řízení přístupu: před zveřejněním CRM
-s neveřejnými daty omezte přístup například autentizací na reverzní proxy.
-Docker konfigurace sama přihlášení nepřidává. Zálohujte databázi a před
-aktualizací proveďte zálohu; pro novou verzi použijte
+Každý přihlášený uživatel má přístup ke všem obchodním případům.
+Před aktualizací proveďte zálohu databáze; pro novou verzi použijte
 `docker compose up --build -d --wait`. Hlavní verzi PostgreSQL nezvyšujte bez
 plánované migrace dat.
 
@@ -182,8 +182,38 @@ Technické podklady: [uv v Dockeru](https://docs.astral.sh/uv/guides/integration
 [oficiální obraz PostgreSQL](https://hub.docker.com/_/postgres),
 [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).
 
+## Nasazení na Railway
+
+U webové služby nastavte kořenový adresář `/webovka` a pro veřejnou doménu cílový
+port `8000`. Railway najde `Dockerfile` v kořeni služby. Přidejte službu PostgreSQL
+ve stejném projektu a prostředí. Ve webové službě nastavte tyto proměnné.
+Nahraďte `Postgres` skutečným názvem databázové služby a ukázkovou doménu veřejnou
+doménou webu. Klíč vygenerujte pomocí `openssl rand -hex 40`.
+
+```dotenv
+DJANGO_SECRET_KEY=<vygenerovaný-klíč>
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=webovka.example.cz
+DJANGO_CSRF_TRUSTED_ORIGINS=https://webovka.example.cz
+DJANGO_BEHIND_HTTPS_PROXY=True
+POSTGRES_DB=${{Postgres.PGDATABASE}}
+POSTGRES_USER=${{Postgres.PGUSER}}
+POSTGRES_PASSWORD=${{Postgres.PGPASSWORD}}
+POSTGRES_HOST=${{Postgres.PGHOST}}
+POSTGRES_PORT=${{Postgres.PGPORT}}
+```
+
+Po prvním nasazení se připojte příkazem `railway ssh` k webové službě a v jejím
+kontejneru spusťte `cd /app && python manage.py createsuperuser`. Pak otevřete
+veřejnou HTTPS adresu a přihlaste se vytvořeným účtem.
+
+[Kořenový adresář služby](https://docs.railway.com/builds/build-configuration) ·
+[PostgreSQL](https://docs.railway.com/databases/postgresql) ·
+[Odkazy na proměnné](https://docs.railway.com/variables) ·
+[Přístup přes SSH](https://docs.railway.com/cli/ssh)
+
 ## Omezení této etapy
 
-Správa kontaktů, dokumentů, úkolů, předávání a přihlašování zůstávají mimo
+Správa kontaktů, dokumentů, úkolů a předávání zůstávají mimo
 rozsah této změny. Neprobíhá automatický import údajů z HTML mockupu,
 localStorage ani původní SQLite databáze.
