@@ -34,7 +34,7 @@ class CaseTests(TestCase):
         self.assertFalse(case.tasks.exists())
         self.assertRedirects(response, reverse('crm:case-detail', args=[case.pk]))
         response = Client().get(reverse('crm:case-detail', args=[case.pk]))
-        self.assertContains(response, 'Modernizace webu')
+        self.assertContains(response, 'XXXYYYZZZ')
         self.assertContains(response, 'Bez dalšího kroku')
         self.assertContains(response, 'Nezjištěno')
 
