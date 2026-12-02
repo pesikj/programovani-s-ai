@@ -71,6 +71,25 @@ class CaseTests(TestCase):
         case.refresh_from_db()
         self.assertIsNone(case.offer_deadline)
 
+    def test_meeting_notes_can_be_saved_displayed_and_cleared(self):
+        create_url = reverse('crm:case-create')
+        self.assertContains(self.client.get(create_url), 'Poznámky ze schůzky')
+        meeting_notes = 'Představit návrh.\nPotvrdit rozsah.'
+        response = self.client.post(create_url, self.payload(meeting_notes=meeting_notes))
+        case = Case.objects.get()
+        detail_url = reverse('crm:case-detail', args=[case.pk])
+        update_url = reverse('crm:case-update', args=[case.pk])
+        self.assertRedirects(response, detail_url)
+        self.assertEqual(case.meeting_notes, meeting_notes)
+        self.assertContains(self.client.get(detail_url), meeting_notes)
+        self.assertContains(self.client.get(update_url), meeting_notes)
+
+        self.assertRedirects(
+            self.client.post(update_url, self.payload(meeting_notes='')), detail_url
+        )
+        case.refresh_from_db()
+        self.assertEqual(case.meeting_notes, '')
+
     def test_blank_case_is_rejected(self):
         for changes in ({'title': '   '}, {'company': '   '}, {'owner': ''},
                         {'owner': self.inactive.pk}):

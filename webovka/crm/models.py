@@ -35,6 +35,7 @@ class Case(models.Model):
     offer_deadline = models.DateField('Termín odeslání nabídky', blank=True, null=True)
     questions = models.TextField('Otevřené otázky', blank=True)
     notes = models.TextField('Poznámky', blank=True)
+    meeting_notes = models.TextField('Poznámky ze schůzky', blank=True)
     closure_reason = models.TextField('Důvod uzavření', blank=True)
     created_at = models.DateTimeField('Vytvořeno', auto_now_add=True)
     updated_at = models.DateTimeField('Upraveno', auto_now=True)

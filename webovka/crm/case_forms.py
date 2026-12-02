@@ -7,9 +7,10 @@ class CaseForm(forms.ModelForm):
     class Meta:
         model = Case
         fields = ['title', 'company', 'owner', 'stage', 'requirements', 'budget',
-                  'delivery', 'offer_deadline', 'questions', 'notes', 'closure_reason']
+                  'delivery', 'offer_deadline', 'questions', 'notes', 'meeting_notes',
+                  'closure_reason']
         widgets = {name: forms.Textarea(attrs={'rows': 4})
-                   for name in ['requirements', 'questions', 'notes', 'closure_reason']}
+                   for name in ['requirements', 'questions', 'notes', 'meeting_notes', 'closure_reason']}
         widgets['offer_deadline'] = forms.DateInput(
             format='%Y-%m-%d', attrs={'type': 'date'})
         help_texts = {
